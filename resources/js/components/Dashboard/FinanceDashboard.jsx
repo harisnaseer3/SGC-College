@@ -51,14 +51,15 @@ export default function FinanceDashboard() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
     const [selectedCampus, setSelectedCampus] = useState('');
+    const [includeStruckOff, setIncludeStruckOff] = useState(true);
 
-    const fetchStats = async (campusId = selectedCampus) => {
+    const fetchStats = async (campusId = selectedCampus, struckOff = includeStruckOff) => {
         setLoading(true);
         setError(null);
         try {
-            const res = await axios.get('/api/finance-dashboard/stats', {
-                params: campusId ? { campus_id: campusId } : {},
-            });
+            const params = { include_struck_off: struckOff };
+            if (campusId) params.campus_id = campusId;
+            const res = await axios.get('/api/finance-dashboard/stats', { params });
             setData(res.data.data);
         } catch (err) {
             setError(err.response?.data?.message || 'Failed to load finance dashboard statistics.');
@@ -68,8 +69,8 @@ export default function FinanceDashboard() {
     };
 
     useEffect(() => {
-        fetchStats(selectedCampus);
-    }, [selectedCampus]);
+        fetchStats(selectedCampus, includeStruckOff);
+    }, [selectedCampus, includeStruckOff]);
 
     if (loading) {
         return (
@@ -130,7 +131,16 @@ export default function FinanceDashboard() {
                     </div>
                     <h1 className="text-2xl font-extrabold text-slate-900 mt-1">Finance Dashboard</h1>
                 </div>
-                <div className="flex items-center gap-3 self-start sm:self-auto">
+                <div className="flex flex-wrap items-center gap-3 self-start sm:self-auto">
+                    <label className="inline-flex items-center gap-2 px-3.5 py-2 bg-white border border-slate-200 text-slate-700 rounded-xl text-xs font-bold shadow-sm cursor-pointer select-none">
+                        <input
+                            type="checkbox"
+                            checked={includeStruckOff}
+                            onChange={(e) => setIncludeStruckOff(e.target.checked)}
+                            className="w-4 h-4 text-indigo-600 rounded border-slate-300 focus:ring-indigo-500"
+                        />
+                        Include Struck Off
+                    </label>
                     <select
                         value={selectedCampus}
                         onChange={(e) => setSelectedCampus(e.target.value)}
@@ -142,7 +152,7 @@ export default function FinanceDashboard() {
                         ))}
                     </select>
                     <button
-                        onClick={() => fetchStats(selectedCampus)}
+                        onClick={() => fetchStats(selectedCampus, includeStruckOff)}
                         className="inline-flex items-center gap-2 px-4 py-2 bg-white border border-slate-200 text-slate-700 rounded-xl text-xs font-bold hover:bg-slate-50 shadow-sm transition"
                     >
                         <svg className="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">

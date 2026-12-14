@@ -29,6 +29,7 @@ class FinanceDashboardController extends BaseController implements HasMiddleware
     {
         try {
             $campusId = $request->filled('campus_id') ? (int) $request->input('campus_id') : null;
+            $includeStruckOff = filter_var($request->input('include_struck_off', true), FILTER_VALIDATE_BOOLEAN);
 
             // 1. Student Statistics (all campuses or filtered campus)
             $totalStudents = Student::withoutGlobalScopes()
@@ -62,6 +63,12 @@ class FinanceDashboardController extends BaseController implements HasMiddleware
             $vouchers = GeneratedVoucher::withoutGlobalScopes()
                 ->whereNull('deleted_at')
                 ->when($campusId, fn($q) => $q->where('campus_id', $campusId))
+                ->when(!$includeStruckOff, function ($q) {
+                    $q->where(function ($sub) {
+                        $sub->where('status', 'paid')
+                            ->orWhereDoesntHave('student', fn($sq) => $sq->whereIn('status', ['Struck Off', 'struck_off']));
+                    });
+                })
                 ->where('status', '!=', 'carried_forward')
                 ->get(['id', 'campus_id', 'amount', 'fine_amount', 'discount_amount', 'arrears_amount', 'balance_amount', 'status', 'due_date']);
 
