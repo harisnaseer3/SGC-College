@@ -32,17 +32,20 @@ class FinanceDashboardController extends BaseController implements HasMiddleware
 
             // 1. Student Statistics (all campuses or filtered campus)
             $totalStudents = Student::withoutGlobalScopes()
+                ->whereNull('deleted_at')
                 ->when($campusId, fn($q) => $q->where('campus_id', $campusId))
                 ->count();
             $statusBreakdown = Student::withoutGlobalScopes()
+                ->whereNull('deleted_at')
                 ->when($campusId, fn($q) => $q->where('campus_id', $campusId))
                 ->select('status', DB::raw('count(*) as total'))
                 ->groupBy('status')
                 ->pluck('total', 'status');
 
-            $campuses = Campus::withoutGlobalScopes()->select('id', 'name', 'code')->orderBy('name')->get()->keyBy('id');
+            $campuses = Campus::withoutGlobalScopes()->whereNull('deleted_at')->select('id', 'name', 'code')->orderBy('name')->get()->keyBy('id');
 
             $studentsByCampus = Student::withoutGlobalScopes()
+                ->whereNull('deleted_at')
                 ->when($campusId, fn($q) => $q->where('campus_id', $campusId))
                 ->select('campus_id', DB::raw('count(*) as total'))
                 ->groupBy('campus_id')
@@ -57,6 +60,7 @@ class FinanceDashboardController extends BaseController implements HasMiddleware
 
             // 2. Fee & Voucher Statistics (excluding carried_forward to avoid double-counting)
             $vouchers = GeneratedVoucher::withoutGlobalScopes()
+                ->whereNull('deleted_at')
                 ->when($campusId, fn($q) => $q->where('campus_id', $campusId))
                 ->where('status', '!=', 'carried_forward')
                 ->get(['id', 'campus_id', 'amount', 'fine_amount', 'discount_amount', 'arrears_amount', 'balance_amount', 'status', 'due_date']);
@@ -160,17 +164,20 @@ class FinanceDashboardController extends BaseController implements HasMiddleware
 
             // 3. Bank Account & Suspense Statistics
             $bankAccounts = CampusBankAccount::withoutGlobalScopes()
+                ->whereNull('deleted_at')
                 ->when($campusId, fn($q) => $q->where('campus_id', $campusId))
                 ->with('campus:id,name')
                 ->get();
 
             $paymentsByCampus = FeePayment::withoutGlobalScopes()
+                ->whereNull('deleted_at')
                 ->when($campusId, fn($q) => $q->where('campus_id', $campusId))
                 ->select('campus_id', DB::raw('SUM(amount) as total_deposited'))
                 ->groupBy('campus_id')
                 ->pluck('total_deposited', 'campus_id');
 
             $suspenseByBank = SuspenseEntry::withoutGlobalScopes()
+                ->whereNull('deleted_at')
                 ->when($campusId, fn($q) => $q->where('campus_id', $campusId))
                 ->select(
                     'campus_bank_account_id',
@@ -215,12 +222,15 @@ class FinanceDashboardController extends BaseController implements HasMiddleware
 
             // 4. Overall Financial Overview (Extra Income, Expenses, Net Cash Flow)
             $totalFeePaymentsCollected = (float) FeePayment::withoutGlobalScopes()
+                ->whereNull('deleted_at')
                 ->when($campusId, fn($q) => $q->where('campus_id', $campusId))
                 ->sum('amount');
             $totalExtraIncome = (float) ExtraIncome::withoutGlobalScopes()
+                ->whereNull('deleted_at')
                 ->when($campusId, fn($q) => $q->where('campus_id', $campusId))
                 ->sum('amount');
             $totalExpenses = (float) Expense::withoutGlobalScopes()
+                ->whereNull('deleted_at')
                 ->when($campusId, fn($q) => $q->where('campus_id', $campusId))
                 ->where('status', '!=', 'rejected')
                 ->sum('amount');
@@ -229,6 +239,7 @@ class FinanceDashboardController extends BaseController implements HasMiddleware
 
             // Recent Payments & Suspense Entries
             $recentPayments = FeePayment::withoutGlobalScopes()
+                ->whereNull('deleted_at')
                 ->when($campusId, fn($q) => $q->where('campus_id', $campusId))
                 ->with(['student:id,first_name,last_name,admission_number', 'campus:id,name'])
                 ->latest('payment_date')
