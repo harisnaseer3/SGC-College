@@ -66,7 +66,7 @@ class FinanceDashboardController extends BaseController implements HasMiddleware
                 ->when(!$includeStruckOff, function ($q) {
                     $q->where(function ($sub) {
                         $sub->where('status', 'paid')
-                            ->orWhereDoesntHave('student', fn($sq) => $sq->whereIn('status', ['Struck Off', 'struck_off']));
+                            ->orWhereDoesntHave('student', fn($sq) => $sq->withoutGlobalScopes()->whereIn('status', ['Struck Off', 'struck_off']));
                     });
                 })
                 ->where('status', '!=', 'carried_forward')
