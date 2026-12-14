@@ -4,6 +4,7 @@ import { AuthProvider, useAuth } from '../contexts/AuthContext';
 import { NotificationProvider } from '../contexts/NotificationContext';
 import MainLayout from './Layout/MainLayout';
 import Dashboard from './Dashboard/Dashboard';
+import FinanceDashboard from './Dashboard/FinanceDashboard';
 import AdmissionList from './Admission/AdmissionList';
 import NewAdmissionForm from './Admission/NewAdmissionForm';
 import OrganizationManagement from './Organization/OrganizationManagement';
@@ -49,7 +50,10 @@ const AppContent = () => {
 
     const isSuperAdmin = user.roles?.some(role => role.name === 'super_admin');
     const isOrgAdmin = user.roles?.some(role => role.name === 'org_admin');
+    const isFinanceManager = user.roles?.some(role => role.name === 'finance_manager');
+    const canViewFinanceDashboard = isSuperAdmin || isFinanceManager;
     const canViewLogs = isSuperAdmin || isOrgAdmin;
+    const defaultRoute = isFinanceManager ? '/finance-dashboard' : '/dashboard';
     
     if (isSuperAdmin && !selectedOrganization) {
         return <InstituteSelection />;
@@ -66,6 +70,7 @@ const AppContent = () => {
                     <MainLayout>
                         <Routes>
                             <Route path="/dashboard" element={<Dashboard />} />
+                            {canViewFinanceDashboard && <Route path="/finance-dashboard" element={<FinanceDashboard />} />}
                             {isSuperAdmin && <Route path="/organizations/*" element={<OrganizationManagement />} />}
                             <Route path="/users/*" element={<UserManagement />} />
                             <Route path="/roles/*" element={<RoleManagement />} />
@@ -87,8 +92,8 @@ const AppContent = () => {
                             <Route path="/extra-income/*" element={<ExtraIncomeManagement />} />
                             <Route path="/extra-expense/*" element={<ExtraExpenseManagement />} />
                             <Route path="/profile" element={<ProfileView />} />
-                            <Route path="/" element={<Navigate to="/dashboard" replace />} />
-                            <Route path="*" element={<Navigate to="/dashboard" replace />} />
+                            <Route path="/" element={<Navigate to={defaultRoute} replace />} />
+                            <Route path="*" element={<Navigate to={defaultRoute} replace />} />
                         </Routes>
                     </MainLayout>
                 }

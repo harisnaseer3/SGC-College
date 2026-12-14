@@ -35,6 +35,7 @@ Route::middleware('auth:api')->group(function () {
     
     // Dashboard
     Route::get('/dashboard/stats', [App\Http\Controllers\Api\DashboardController::class, 'stats']);
+    Route::get('/finance-dashboard/stats', [App\Http\Controllers\Api\FinanceDashboardController::class, 'stats']);
 
     // Profile Routes
     Route::get('/profile', [ProfileController::class, 'show']);
