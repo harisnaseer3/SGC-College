@@ -31,6 +31,22 @@ class FinanceDashboardController extends BaseController implements HasMiddleware
             $campusId = $request->filled('campus_id') ? (int) $request->input('campus_id') : null;
             $includeStruckOff = filter_var($request->input('include_struck_off', true), FILTER_VALIDATE_BOOLEAN);
 
+            $filterType = $request->input('filter_type', 'all');
+            $dateStart = null;
+            $dateEnd = null;
+            if ($filterType === 'monthly' && $request->filled('month')) {
+                $parsed = Carbon::createFromFormat('Y-m', $request->input('month'));
+                $dateStart = $parsed->copy()->startOfMonth();
+                $dateEnd = $parsed->copy()->endOfMonth();
+            } elseif ($filterType === 'date_range') {
+                if ($request->filled('start_date')) {
+                    $dateStart = Carbon::parse($request->input('start_date'))->startOfDay();
+                }
+                if ($request->filled('end_date')) {
+                    $dateEnd = Carbon::parse($request->input('end_date'))->endOfDay();
+                }
+            }
+
             // 1. Student Statistics (all campuses or filtered campus)
             $totalStudents = Student::withoutGlobalScopes()
                 ->whereNull('deleted_at')
@@ -63,6 +79,8 @@ class FinanceDashboardController extends BaseController implements HasMiddleware
             $vouchers = GeneratedVoucher::withoutGlobalScopes()
                 ->whereNull('deleted_at')
                 ->when($campusId, fn($q) => $q->where('campus_id', $campusId))
+                ->when($dateStart, fn($q) => $q->where('due_date', '>=', $dateStart))
+                ->when($dateEnd, fn($q) => $q->where('due_date', '<=', $dateEnd))
                 ->when(!$includeStruckOff, function ($q) {
                     $q->where(function ($sub) {
                         $sub->where('status', 'paid')
@@ -125,12 +143,16 @@ class FinanceDashboardController extends BaseController implements HasMiddleware
                     $campusFeeMap[$cId] = [
                         'campus_id' => $cId,
                         'campus_name' => $campuses->get($cId)?->name ?? 'Unknown Campus',
+                        'voucher_amount' => 0.0,
+                        'arrears' => 0.0,
                         'receivable' => 0.0,
                         'received' => 0.0,
                         'outstanding' => 0.0,
                         'vouchers_count' => 0,
                     ];
                 }
+                $campusFeeMap[$cId]['voucher_amount'] += $currentExpected;
+                $campusFeeMap[$cId]['arrears'] += $arrears;
                 $campusFeeMap[$cId]['receivable'] += $receivable;
                 $campusFeeMap[$cId]['received'] += $received;
                 $campusFeeMap[$cId]['outstanding'] += $balance;
@@ -179,6 +201,8 @@ class FinanceDashboardController extends BaseController implements HasMiddleware
             $paymentsByCampus = FeePayment::withoutGlobalScopes()
                 ->whereNull('deleted_at')
                 ->when($campusId, fn($q) => $q->where('campus_id', $campusId))
+                ->when($dateStart, fn($q) => $q->where('payment_date', '>=', $dateStart))
+                ->when($dateEnd, fn($q) => $q->where('payment_date', '<=', $dateEnd))
                 ->select('campus_id', DB::raw('SUM(amount) as total_deposited'))
                 ->groupBy('campus_id')
                 ->pluck('total_deposited', 'campus_id');
@@ -186,6 +210,8 @@ class FinanceDashboardController extends BaseController implements HasMiddleware
             $suspenseByBank = SuspenseEntry::withoutGlobalScopes()
                 ->whereNull('deleted_at')
                 ->when($campusId, fn($q) => $q->where('campus_id', $campusId))
+                ->when($dateStart, fn($q) => $q->where('deposit_date', '>=', $dateStart))
+                ->when($dateEnd, fn($q) => $q->where('deposit_date', '<=', $dateEnd))
                 ->select(
                     'campus_bank_account_id',
                     DB::raw('SUM(CASE WHEN status != "RECONCILED" THEN amount ELSE 0 END) as pending_amount'),
@@ -231,14 +257,20 @@ class FinanceDashboardController extends BaseController implements HasMiddleware
             $totalFeePaymentsCollected = (float) FeePayment::withoutGlobalScopes()
                 ->whereNull('deleted_at')
                 ->when($campusId, fn($q) => $q->where('campus_id', $campusId))
+                ->when($dateStart, fn($q) => $q->where('payment_date', '>=', $dateStart))
+                ->when($dateEnd, fn($q) => $q->where('payment_date', '<=', $dateEnd))
                 ->sum('amount');
             $totalExtraIncome = (float) ExtraIncome::withoutGlobalScopes()
                 ->whereNull('deleted_at')
                 ->when($campusId, fn($q) => $q->where('campus_id', $campusId))
+                ->when($dateStart, fn($q) => $q->where('date', '>=', $dateStart))
+                ->when($dateEnd, fn($q) => $q->where('date', '<=', $dateEnd))
                 ->sum('amount');
             $totalExpenses = (float) Expense::withoutGlobalScopes()
                 ->whereNull('deleted_at')
                 ->when($campusId, fn($q) => $q->where('campus_id', $campusId))
+                ->when($dateStart, fn($q) => $q->where('expense_date', '>=', $dateStart))
+                ->when($dateEnd, fn($q) => $q->where('expense_date', '<=', $dateEnd))
                 ->where('status', '!=', 'rejected')
                 ->sum('amount');
 
@@ -248,6 +280,8 @@ class FinanceDashboardController extends BaseController implements HasMiddleware
             $recentPayments = FeePayment::withoutGlobalScopes()
                 ->whereNull('deleted_at')
                 ->when($campusId, fn($q) => $q->where('campus_id', $campusId))
+                ->when($dateStart, fn($q) => $q->where('payment_date', '>=', $dateStart))
+                ->when($dateEnd, fn($q) => $q->where('payment_date', '<=', $dateEnd))
                 ->with(['student:id,first_name,last_name,admission_number', 'campus:id,name'])
                 ->latest('payment_date')
                 ->limit(6)

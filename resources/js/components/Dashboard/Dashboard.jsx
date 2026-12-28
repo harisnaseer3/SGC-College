@@ -213,6 +213,11 @@ export default function Dashboard() {
                             Unscoped: {data.debug.unscoped_students}
                         </div>
                     )}
+                    {user?.roles?.some(role => role.name === 'super_admin') && (
+                        <Button variant="secondary" onClick={() => navigate('/finance-dashboard')}>
+                            Finance Dashboard
+                        </Button>
+                    )}
                     <Button onClick={() => navigate('/new-admission')}>+ New Admission</Button>
                 </div>
             </div>
