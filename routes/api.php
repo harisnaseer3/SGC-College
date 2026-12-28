@@ -59,6 +59,7 @@ Route::middleware('auth:api')->group(function () {
     Route::get('/organizations/{organization}', [OrganizationController::class, 'show']);
     Route::post('/organizations', [OrganizationController::class, 'store']);
     Route::put('/organizations/{organization}', [OrganizationController::class, 'update']);
+    Route::delete('/organizations/{organization}', [OrganizationController::class, 'destroy']);
     Route::get('/organizations/{organization}/campuses', [CampusController::class, 'index']);
     Route::post('/organizations/{organization}/campuses', [CampusController::class, 'store']);
     Route::put('/organizations/{organization}/campuses/{campus}', [CampusController::class, 'update']);

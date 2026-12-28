@@ -75,6 +75,18 @@ const OrganizationManagement = () => {
         navigate('/organizations');
     };
 
+    const handleDeleteOrganization = async (org) => {
+        if (!window.confirm(`Are you sure you want to delete "${org.name}"? This will permanently delete all campuses, students, fees, vouchers, and financial data belonging to this organization.`)) {
+            return;
+        }
+        try {
+            await axios.delete(`/api/organizations/${org.id}`);
+            fetchOrganizations(pagination.current_page);
+        } catch (error) {
+            alert(error.response?.data?.message || 'Failed to delete organization.');
+        }
+    };
+
     return (
         <div className="animate-in fade-in slide-in-from-bottom-4 duration-700">
             <Routes>
@@ -84,6 +96,7 @@ const OrganizationManagement = () => {
                         loading={loading}
                         onAddNew={() => navigate('new')}
                         onEdit={(org) => navigate(`${org.id}/edit`)}
+                        onDelete={handleDeleteOrganization}
                         onManageCampuses={(org) => navigate(`${org.id}/campuses`)}
                         pagination={pagination}
                         setPagination={setPagination}
