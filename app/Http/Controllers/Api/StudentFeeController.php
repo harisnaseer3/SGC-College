@@ -915,7 +915,12 @@ class StudentFeeController extends BaseController implements HasMiddleware
             }
 
             if ($request->filled('status')) {
-                $query->where('status', $request->status);
+                $statuses = array_filter(array_map('trim', explode(',', $request->status)));
+                if (count($statuses) > 1) {
+                    $query->whereIn('status', $statuses);
+                } elseif (count($statuses) === 1) {
+                    $query->where('status', $statuses[0]);
+                }
             }
 
             if ($request->filled('program_id')) {

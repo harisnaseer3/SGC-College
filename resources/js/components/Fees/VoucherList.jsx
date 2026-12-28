@@ -12,6 +12,7 @@ const VoucherList = () => {
 
     const [vouchers, setVouchers] = useState([]);
     const [aggregates, setAggregates] = useState(null);
+    const [showStatusDropdown, setShowStatusDropdown] = useState(false);
     const [loading, setLoading] = useState(true);
     const [pagination, setPagination] = useState({ current_page: 1, last_page: 1, total: 0, per_page: 10 });
     const [currentPage, setCurrentPage] = useState(1);
@@ -232,7 +233,7 @@ const VoucherList = () => {
                 </Card>
             </div>
 
-            <Card className="p-6 border-slate-200 shadow-sm">
+            <Card className="p-6 border-slate-200 shadow-sm relative z-30 !overflow-visible">
                 <div className="grid grid-cols-1 md:grid-cols-6 gap-4 items-end">
                     <div>
                         <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2 px-1">Search</label>
@@ -283,19 +284,53 @@ const VoucherList = () => {
                             ))}
                         </select>
                     </div>
-                    <div>
+                    <div className="relative">
                         <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2 px-1">Status</label>
-                        <select 
-                            className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none transition-all text-sm font-medium"
-                            value={filters.status}
-                            onChange={(e) => setFilters({ ...filters, status: e.target.value })}
+                        <div
+                            onClick={() => setShowStatusDropdown(!showStatusDropdown)}
+                            className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none transition-all text-sm font-medium cursor-pointer flex justify-between items-center"
                         >
-                            <option value="">All Statuses</option>
-                            <option value="paid">Paid</option>
-                            <option value="unpaid">Unpaid</option>
-                            <option value="partial">Partial</option>
-                            <option value="carried_forward">Carried Forward</option>
-                        </select>
+                            <span className="truncate">
+                                {!filters.status
+                                    ? 'All Statuses'
+                                    : filters.status.split(',').map(s => s === 'carried_forward' ? 'Carried Fwd' : s.charAt(0).toUpperCase() + s.slice(1)).join(', ')}
+                            </span>
+                            <svg className={`w-4 h-4 text-slate-400 transition-transform ${showStatusDropdown ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
+                            </svg>
+                        </div>
+                        {showStatusDropdown && (
+                            <>
+                                <div className="fixed inset-0 z-40" onClick={() => setShowStatusDropdown(false)} />
+                                <div className="absolute z-50 w-full mt-1 bg-white border border-slate-200 rounded-xl shadow-xl p-2 space-y-1">
+                                    {[
+                                        { value: 'paid', label: 'Paid' },
+                                        { value: 'unpaid', label: 'Unpaid' },
+                                        { value: 'partial', label: 'Partial' },
+                                        { value: 'carried_forward', label: 'Carried Forward' },
+                                    ].map(opt => {
+                                        const selected = filters.status ? filters.status.split(',') : [];
+                                        const isChecked = selected.includes(opt.value);
+                                        return (
+                                            <label key={opt.value} className="flex items-center gap-2.5 p-2 hover:bg-slate-50 rounded-lg cursor-pointer text-sm">
+                                                <input
+                                                    type="checkbox"
+                                                    className="w-4 h-4 text-indigo-600 border-slate-300 rounded focus:ring-indigo-500"
+                                                    checked={isChecked}
+                                                    onChange={(e) => {
+                                                        const next = e.target.checked
+                                                            ? [...selected, opt.value]
+                                                            : selected.filter(v => v !== opt.value);
+                                                        setFilters({ ...filters, status: next.join(',') });
+                                                    }}
+                                                />
+                                                <span className="font-medium text-slate-700">{opt.label}</span>
+                                            </label>
+                                        );
+                                    })}
+                                </div>
+                            </>
+                        )}
                     </div>
                     <div>
                         <button
