@@ -110,27 +110,35 @@ class OrganizationController extends BaseController implements HasMiddleware
                     ->where('organization_id', $orgId)
                     ->pluck('id');
 
-                if ($campusIds->isNotEmpty()) {
-                    \App\Models\SuspenseEntry::withoutGlobalScopes()->whereIn('campus_id', $campusIds)->delete();
-                    \App\Models\CampusBankAccount::withoutGlobalScopes()->whereIn('campus_id', $campusIds)->delete();
-                    \App\Models\Section::withoutGlobalScopes()->whereIn('campus_id', $campusIds)->delete();
-                    \App\Models\AcademicClass::withoutGlobalScopes()->whereIn('campus_id', $campusIds)->delete();
-                    \App\Models\Course::withoutGlobalScopes()->whereIn('campus_id', $campusIds)->delete();
-                    \App\Models\Program::withoutGlobalScopes()->whereIn('campus_id', $campusIds)->delete();
-                    \App\Models\AcademicBatch::withoutGlobalScopes()->whereIn('campus_id', $campusIds)->delete();
-                    \App\Models\FeeStructure::withoutGlobalScopes()->whereIn('campus_id', $campusIds)->delete();
-                    \App\Models\FeeHead::withoutGlobalScopes()->whereIn('campus_id', $campusIds)->delete();
-                    \App\Models\FeeFinePolicy::withoutGlobalScopes()->whereIn('campus_id', $campusIds)->delete();
-                }
+                $models = [
+                    \App\Models\SuspenseEntry::class,
+                    \App\Models\CampusBankAccount::class,
+                    \App\Models\FeePayment::class,
+                    \App\Models\GeneratedVoucher::class,
+                    \App\Models\StudentFee::class,
+                    \App\Models\Student::class,
+                    \App\Models\ExtraIncome::class,
+                    \App\Models\Expense::class,
+                    \App\Models\IncomeCategory::class,
+                    \App\Models\ExpenseCategory::class,
+                    \App\Models\FeeStructure::class,
+                    \App\Models\FeeHead::class,
+                    \App\Models\FeeFinePolicy::class,
+                    \App\Models\Course::class,
+                    \App\Models\Program::class,
+                    \App\Models\AcademicBatch::class,
+                    \App\Models\AcademicClass::class,
+                ];
 
-                \App\Models\FeePayment::withoutGlobalScopes()->where('organization_id', $orgId)->delete();
-                \App\Models\GeneratedVoucher::withoutGlobalScopes()->where('organization_id', $orgId)->delete();
-                \App\Models\StudentFee::withoutGlobalScopes()->where('organization_id', $orgId)->delete();
-                \App\Models\Student::withoutGlobalScopes()->where('organization_id', $orgId)->delete();
-                \App\Models\ExtraIncome::withoutGlobalScopes()->where('organization_id', $orgId)->delete();
-                \App\Models\Expense::withoutGlobalScopes()->where('organization_id', $orgId)->delete();
-                \App\Models\IncomeCategory::withoutGlobalScopes()->where('organization_id', $orgId)->delete();
-                \App\Models\ExpenseCategory::withoutGlobalScopes()->where('organization_id', $orgId)->delete();
+                foreach ($models as $modelClass) {
+                    $table = (new $modelClass)->getTable();
+                    $q = $modelClass::withoutGlobalScopes();
+                    if (\Illuminate\Support\Facades\Schema::hasColumn($table, 'organization_id')) {
+                        $q->where('organization_id', $orgId)->delete();
+                    } elseif ($campusIds->isNotEmpty() && \Illuminate\Support\Facades\Schema::hasColumn($table, 'campus_id')) {
+                        $q->whereIn('campus_id', $campusIds)->delete();
+                    }
+                }
 
                 \App\Models\User::withoutGlobalScopes()
                     ->where('organization_id', $orgId)
