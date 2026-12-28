@@ -929,11 +929,13 @@ class StudentFeeController extends BaseController implements HasMiddleware
                 $sortBy = 'id';
             }
 
+            $aggregatesQuery = (clone $query);
+
             $vouchers = $query->orderBy($sortBy, $sortOrder)
                               ->paginate($request->get('per_page', 10));
 
             // Calculate unique aggregates (excluding carried_forward vouchers to prevent duplicate cumulative sums)
-            $allVouchersForAggregates = (clone $query)->select('student_id', 'semester_number', 'amount', 'fine_amount', 'discount_amount', 'arrears_amount', 'paid_amount', 'balance_amount', 'status')
+            $allVouchersForAggregates = $aggregatesQuery->select('student_id', 'semester_number', 'amount', 'fine_amount', 'discount_amount', 'arrears_amount', 'paid_amount', 'balance_amount', 'status')
                 ->where(function($q) {
                     $q->whereNull('status')->orWhere('status', '!=', 'carried_forward');
                 })
