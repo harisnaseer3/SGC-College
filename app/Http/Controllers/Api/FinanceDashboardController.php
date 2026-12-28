@@ -226,7 +226,7 @@ class FinanceDashboardController extends BaseController implements HasMiddleware
             $totalSuspensePending = 0.0;
             $totalSuspenseReconciled = 0.0;
 
-            $bankAccountStats = $bankAccounts->map(function ($acc) use ($paymentsByCampus, $suspenseByBank, &$totalBankBalance, &$totalSuspensePending, &$totalSuspenseReconciled) {
+            $bankAccountStats = $bankAccounts->map(function ($acc) use ($campuses, $paymentsByCampus, $suspenseByBank, &$totalBankBalance, &$totalSuspensePending, &$totalSuspenseReconciled) {
                 $deposited = (float) ($paymentsByCampus->get($acc->campus_id) ?? 0);
                 $suspenseRow = $suspenseByBank->get($acc->id);
                 $pendingSuspense = (float) ($suspenseRow->pending_amount ?? 0);
@@ -240,7 +240,7 @@ class FinanceDashboardController extends BaseController implements HasMiddleware
 
                 return [
                     'id' => $acc->id,
-                    'campus_name' => $acc->campus?->name ?? 'Unknown',
+                    'campus_name' => $campuses->get($acc->campus_id)?->name ?? 'Unknown',
                     'bank_name' => $acc->bank_name,
                     'account_title' => $acc->account_title,
                     'account_number' => $acc->account_number,
