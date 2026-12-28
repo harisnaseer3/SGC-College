@@ -140,8 +140,9 @@ const StudentLedgerList = () => {
             {aggregates && (
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div className="bg-slate-50 border border-slate-200 rounded-xl p-4">
-                        <div className="text-xs font-bold text-slate-500 uppercase">Total Payable ({aggregates.total_students} Students)</div>
+                        <div className="text-xs font-bold text-slate-500 uppercase">Total Payable (Before Discount) · {aggregates.total_students} Students</div>
                         <div className="text-xl font-bold text-slate-900 mt-1">Rs. {Number(aggregates.total_payable).toLocaleString()}</div>
+                        <div className="text-xs font-semibold text-indigo-600 mt-1">After Discount: Rs. {Number(aggregates.total_after_discount ?? aggregates.total_payable).toLocaleString()}</div>
                     </div>
                     <div className="bg-fuchsia-50 border border-fuchsia-100 rounded-xl p-4">
                         <div className="text-xs font-bold text-fuchsia-600 uppercase">Total Paid</div>
@@ -368,7 +369,7 @@ const StudentLedgerList = () => {
                         />,
                         width: '40px'
                     },
-                    'Student', 'Admission #', 'Program', 'Payable', 'Paid', 'Balance', 'Status', { name: 'Actions', align: 'center' }
+                    'Student', 'Admission #', 'Program', 'Payable (Before Discount)', 'Paid', 'Balance', 'Status', { name: 'Actions', align: 'center' }
                 ]}
                 data={fees}
                 loading={loading}
@@ -399,7 +400,12 @@ const StudentLedgerList = () => {
                             <div className="text-sm font-medium text-slate-700">{fee.student?.program?.name || 'N/A'}</div>
                             <div className="text-[10px] text-slate-400">{fee.student?.academic_class?.name}</div>
                         </td>
-                        <td className="px-6 py-4 text-sm font-bold text-slate-900 text-right">Rs. {Number(fee.total_amount).toLocaleString()}</td>
+                        <td className="px-6 py-4 text-right">
+                            <div className="text-sm font-bold text-slate-900">Rs. {Number(fee.total_amount).toLocaleString()}</div>
+                            {Number(fee.total_discount || 0) > 0 && (
+                                <div className="text-[10px] font-semibold text-indigo-600">After Disc: Rs. {Number(fee.total_after_discount).toLocaleString()}</div>
+                            )}
+                        </td>
                         <td className="px-6 py-4 text-sm font-bold text-fuchsia-600 text-right">Rs. {Number(fee.total_paid).toLocaleString()}</td>
                         <td className="px-6 py-4 text-sm font-bold text-rose-600 text-right">Rs. {Number(fee.total_balance).toLocaleString()}</td>
                         <td className="px-6 py-4 text-center">

@@ -105,6 +105,13 @@ class StudentFeeController extends BaseController implements HasMiddleware
                               ->orWhere('paid_amount', '>', 0);
                       });
                 }], 'amount')
+                ->withSum(['studentFees as total_discount' => function($q) {
+                    $q->where('status', '!=', 'carried_forward')
+                      ->where(function($sub) {
+                          $sub->whereNotNull('voucher_number')
+                              ->orWhere('paid_amount', '>', 0);
+                      });
+                }], 'discount_amount')
                 ->withSum(['studentFees as total_paid' => function($q) {
                     $q->where('status', '!=', 'carried_forward');
                 }], 'paid_amount')
@@ -125,12 +132,19 @@ class StudentFeeController extends BaseController implements HasMiddleware
                 }]);
 
             $aggStudentIds = (clone $query)->pluck('id');
+            $aggPayable = (float) \App\Models\StudentFee::whereIn('student_id', $aggStudentIds)
+                ->where('status', '!=', 'carried_forward')
+                ->where(fn($sub) => $sub->whereNotNull('voucher_number')->orWhere('paid_amount', '>', 0))
+                ->sum('amount');
+            $aggDiscount = (float) \App\Models\StudentFee::whereIn('student_id', $aggStudentIds)
+                ->where('status', '!=', 'carried_forward')
+                ->where(fn($sub) => $sub->whereNotNull('voucher_number')->orWhere('paid_amount', '>', 0))
+                ->sum('discount_amount');
             $aggregates = [
                 'total_students' => $aggStudentIds->count(),
-                'total_payable' => (float) \App\Models\StudentFee::whereIn('student_id', $aggStudentIds)
-                    ->where('status', '!=', 'carried_forward')
-                    ->where(fn($sub) => $sub->whereNotNull('voucher_number')->orWhere('paid_amount', '>', 0))
-                    ->sum('amount'),
+                'total_payable' => $aggPayable,
+                'total_discount' => $aggDiscount,
+                'total_after_discount' => max(0, $aggPayable - $aggDiscount),
                 'total_paid' => (float) \App\Models\StudentFee::whereIn('student_id', $aggStudentIds)
                     ->where('status', '!=', 'carried_forward')
                     ->sum('paid_amount'),
@@ -166,6 +180,8 @@ class StudentFeeController extends BaseController implements HasMiddleware
                     'student_id' => $student->id,
                     'student' => $student,
                     'total_amount' => $totalAmount,
+                    'total_discount' => $student->total_discount ?? 0,
+                    'total_after_discount' => max(0, $totalAmount - ($student->total_discount ?? 0)),
                     'total_paid' => $totalPaid,
                     'total_balance' => $totalBalance,
                     'aggregated_status' => $status

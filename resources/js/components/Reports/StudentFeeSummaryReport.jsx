@@ -242,7 +242,7 @@ const StudentFeeSummaryReport = () => {
             <div className="flex items-center justify-between no-print">
                 <div>
                     <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">Student Fee Summary Report</h1>
-                    <p className="text-slate-500 text-sm mt-1 font-medium">Comprehensive report displaying Net Fee, Discounts, Paid Fee, and Remaining Dues per student.</p>
+                    <p className="text-slate-500 text-sm mt-1 font-medium">Comprehensive report displaying Net Fee (After Discount), Discounts, Paid Fee, and Remaining Dues per student.</p>
                 </div>
                 <div className="flex gap-3">
                     <Button variant="secondary" onClick={handleExportExcel} className="flex items-center gap-2 bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100 hover:text-emerald-800">
@@ -265,7 +265,7 @@ const StudentFeeSummaryReport = () => {
                 </Card>
 
                 <Card className="p-5 border-indigo-100 bg-indigo-50/20" hover={false}>
-                    <span className="text-[11px] font-bold text-indigo-500 uppercase tracking-wider block mb-1">Total Net Fee</span>
+                    <span className="text-[11px] font-bold text-indigo-500 uppercase tracking-wider block mb-1">Total Net Fee (After Discount)</span>
                     <h2 className="text-2xl font-black text-indigo-700">Rs. {Number(summary.grand_total_fee).toLocaleString()}</h2>
                     <p className="text-xs text-indigo-400 mt-1">Net fee commitment</p>
                 </Card>
@@ -380,7 +380,7 @@ const StudentFeeSummaryReport = () => {
                                 <th className="px-5 py-3.5 text-[10px] font-bold text-slate-400 uppercase tracking-widest">Roll # / Adm #</th>
                                 <th className="px-5 py-3.5 text-[10px] font-bold text-slate-400 uppercase tracking-widest">Student Info</th>
                                 <th className="px-5 py-3.5 text-[10px] font-bold text-slate-400 uppercase tracking-widest">Program / Batch</th>
-                                <th className="px-5 py-3.5 text-[10px] font-bold text-slate-400 uppercase tracking-widest text-right">Net Fee</th>
+                                <th className="px-5 py-3.5 text-[10px] font-bold text-slate-400 uppercase tracking-widest text-right">Net Fee <span className="block text-[8px] font-normal normal-case tracking-normal text-slate-400">(After Discount)</span></th>
                                 <th className="px-5 py-3.5 text-[10px] font-bold text-amber-500 uppercase tracking-widest text-right">Discount</th>
                                 <th className="px-5 py-3.5 text-[10px] font-bold text-slate-400 uppercase tracking-widest text-right">Paid Fee</th>
                                 <th className="px-5 py-3.5 text-[10px] font-bold text-slate-400 uppercase tracking-widest text-right">Remaining Dues</th>
