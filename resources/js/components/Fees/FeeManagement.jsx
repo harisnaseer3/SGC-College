@@ -23,7 +23,6 @@ const FeeManagement = () => {
         { name: 'Fee Deposit', path: '/fees/deposit' },
         { name: 'Fee Receipts', path: '/fees/receipts' },
         { name: 'Suspense Entries', path: '/fees/suspense' },
-        { name: 'Misc Fee Operations', path: '/fees/billing' },
     ];
 
     return (
@@ -61,7 +60,6 @@ const FeeManagement = () => {
                         <Route path="deposit" element={<FeeDeposit />} />
                         <Route path="receipts" element={<FeeReceiptList />} />
                         <Route path="suspense" element={<SuspenseEntries />} />
-                        <Route path="billing" element={<StudentFeeManagement />} />
                         <Route path="/" element={<Navigate to="heads" replace />} />
                     </Routes>
                 </div>

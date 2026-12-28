@@ -7,6 +7,7 @@ import DataTable from '../UI/DataTable';
 const StudentLedgerList = () => {
     const navigate = useNavigate();
     const [fees, setFees] = useState([]);
+    const [aggregates, setAggregates] = useState(null);
     const [campuses, setCampuses] = useState([]);
     const [programs, setPrograms] = useState([]);
     const [batches, setBatches] = useState([]);
@@ -94,8 +95,10 @@ const StudentLedgerList = () => {
                 per_page: perPage
             };
             const response = await axios.get('/api/student-fees', { params });
-            const data = response.data.data;
+            const payload = response.data.data;
+            const data = payload.paginator || payload;
             setFees(data.data || []);
+            setAggregates(payload.aggregates || null);
             setPagination({
                 current_page: data.current_page,
                 last_page: data.last_page,
@@ -134,6 +137,23 @@ const StudentLedgerList = () => {
 
     return (
         <div className="space-y-6">
+            {aggregates && (
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div className="bg-slate-50 border border-slate-200 rounded-xl p-4">
+                        <div className="text-xs font-bold text-slate-500 uppercase">Total Payable ({aggregates.total_students} Students)</div>
+                        <div className="text-xl font-bold text-slate-900 mt-1">Rs. {Number(aggregates.total_payable).toLocaleString()}</div>
+                    </div>
+                    <div className="bg-fuchsia-50 border border-fuchsia-100 rounded-xl p-4">
+                        <div className="text-xs font-bold text-fuchsia-600 uppercase">Total Paid</div>
+                        <div className="text-xl font-bold text-fuchsia-700 mt-1">Rs. {Number(aggregates.total_paid).toLocaleString()}</div>
+                    </div>
+                    <div className="bg-rose-50 border border-rose-100 rounded-xl p-4">
+                        <div className="text-xs font-bold text-rose-600 uppercase">Total Balance</div>
+                        <div className="text-xl font-bold text-rose-700 mt-1">Rs. {Number(aggregates.total_balance).toLocaleString()}</div>
+                    </div>
+                </div>
+            )}
+
             <div className="p-6 bg-slate-50 rounded-xl border border-slate-200 relative">
                 <button 
                     onClick={handleResetFilters}

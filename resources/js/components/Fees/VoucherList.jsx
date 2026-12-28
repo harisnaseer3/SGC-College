@@ -472,25 +472,25 @@ const VoucherList = () => {
                                                     />
                                                 )}
                                             </td>
-                                            <td className="px-6 py-4 font-bold text-slate-500 text-sm">{srNo}</td>
-                                            <td className="px-6 py-4 font-black text-slate-900 text-sm">{v.voucher_number}</td>
+                                            <td className="px-6 py-4 text-slate-500 text-sm">{srNo}</td>
+                                            <td className="px-6 py-4 font-semibold text-slate-800 text-sm">{v.voucher_number}</td>
                                             <td className="px-6 py-4">
-                                                <div className="font-bold text-slate-800 text-sm">{v.student?.first_name} {v.student?.last_name}</div>
-                                                <div className="text-[10px] text-slate-400 font-bold uppercase">Roll: {v.student?.roll_number}</div>
+                                                <div className="font-semibold text-slate-800 text-sm">{v.student?.first_name} {v.student?.last_name}</div>
+                                                <div className="text-[10px] text-slate-400">Roll: {v.student?.roll_number}</div>
                                             </td>
-                                            <td className="px-6 py-4 text-slate-600 text-sm font-medium">
+                                            <td className="px-6 py-4 text-slate-600 text-sm">
                                                 {v.created_at ? new Date(v.created_at).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '-'}
                                             </td>
-                                            <td className="px-6 py-4 text-slate-600 text-sm font-medium">
+                                            <td className="px-6 py-4 text-slate-600 text-sm">
                                                 {new Date(v.due_date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
                                             </td>
-                                            <td className="px-6 py-4 text-slate-600 font-black text-right">Rs. {voucherAmount.toLocaleString()}</td>
-                                            <td className="px-6 py-4 text-amber-600 font-black text-right">Rs. {arrears.toLocaleString()}</td>
-                                            <td className="px-6 py-4 text-teal-600 font-black text-right">Rs. {receivable.toLocaleString()}</td>
-                                            <td className="px-6 py-4 text-fuchsia-600 font-black text-right">Rs. {received.toLocaleString()}</td>
-                                            <td className="px-6 py-4 text-rose-600 font-black text-right">Rs. {balance.toLocaleString()}</td>
+                                            <td className="px-6 py-4 text-sm font-bold text-slate-900 text-right">Rs. {voucherAmount.toLocaleString()}</td>
+                                            <td className="px-6 py-4 text-sm font-bold text-amber-600 text-right">Rs. {arrears.toLocaleString()}</td>
+                                            <td className="px-6 py-4 text-sm font-bold text-teal-600 text-right">Rs. {receivable.toLocaleString()}</td>
+                                            <td className="px-6 py-4 text-sm font-bold text-fuchsia-600 text-right">Rs. {received.toLocaleString()}</td>
+                                            <td className="px-6 py-4 text-sm font-bold text-rose-600 text-right">Rs. {balance.toLocaleString()}</td>
                                             <td className="px-6 py-4">
-                                                <span className={`px-2.5 py-1 border rounded-md text-[10px] font-black uppercase tracking-wider ${getStatusColor(v.status)}`}>
+                                                <span className={`px-2 py-1 border rounded-full text-[10px] font-bold uppercase ${getStatusColor(v.status)}`}>
                                                     {v.status === 'carried_forward' ? 'carried fwd' : v.status}
                                                 </span>
                                             </td>

@@ -168,7 +168,7 @@ export default function FinanceDashboard() {
                         </span>
                         <span className="text-xs text-slate-400 font-medium">Executive Financial Overview</span>
                     </div>
-                    <h1 className="text-2xl font-extrabold text-slate-900 mt-1">Finance Dashboard</h1>
+                    <h1 className="text-3xl font-bold text-slate-900 tracking-tight mt-1">Finance Dashboard</h1>
                 </div>
                 <div className="flex flex-wrap items-center gap-3 self-start sm:self-auto">
                     <select
@@ -454,12 +454,12 @@ export default function FinanceDashboard() {
                         <tbody className="divide-y divide-slate-100 text-sm">
                             {fee_stats.by_campus.map((c) => (
                                 <tr key={c.campus_id} className="hover:bg-slate-50/70 transition">
-                                    <td className="py-3 px-4 font-bold text-slate-800">{c.campus_name}</td>
-                                    <td className="py-3 px-4 text-center font-semibold text-slate-600">{fmt(c.vouchers_count)}</td>
-                                    <td className="py-3 px-4 text-right font-semibold text-slate-700">{fmtRs(c.voucher_amount)}</td>
-                                    <td className="py-3 px-4 text-right font-semibold text-amber-600">{fmtRs(c.arrears)}</td>
-                                    <td className="py-3 px-4 text-right font-bold text-indigo-700">{fmtRs(c.receivable)}</td>
-                                    <td className="py-3 px-4 text-right font-bold text-emerald-600">{fmtRs(c.received)}</td>
+                                    <td className="py-3 px-4 font-semibold text-slate-800">{c.campus_name}</td>
+                                    <td className="py-3 px-4 text-center font-medium text-slate-600">{fmt(c.vouchers_count)}</td>
+                                    <td className="py-3 px-4 text-right font-bold text-slate-900">{fmtRs(c.voucher_amount)}</td>
+                                    <td className="py-3 px-4 text-right font-bold text-amber-600">{fmtRs(c.arrears)}</td>
+                                    <td className="py-3 px-4 text-right font-bold text-indigo-600">{fmtRs(c.receivable)}</td>
+                                    <td className="py-3 px-4 text-right font-bold text-fuchsia-600">{fmtRs(c.received)}</td>
                                     <td className="py-3 px-4 text-right font-bold text-rose-600">{fmtRs(c.outstanding)}</td>
                                     <td className="py-3 px-4">
                                         <div className="flex items-center gap-2">

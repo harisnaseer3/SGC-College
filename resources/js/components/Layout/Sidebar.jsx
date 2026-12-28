@@ -43,7 +43,6 @@ const Sidebar = ({ isMobileOpen, setIsMobileOpen }) => {
                 { name: 'Fee Deposit', path: '/fees/deposit' },
                 { name: 'Fee Receipts', path: '/fees/receipts' },
                 { name: 'Suspense Entries', path: '/fees/suspense' },
-                { name: 'Misc Fee Operations', path: '/fees/billing' },
             ]
         },
         { 

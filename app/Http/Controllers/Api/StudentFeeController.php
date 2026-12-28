@@ -122,8 +122,25 @@ class StudentFeeController extends BaseController implements HasMiddleware
                     $q->where('status', '!=', 'carried_forward')
                       ->whereNull('voucher_number')
                       ->where('paid_amount', '<=', 0);
-                }])
-                ->orderBy('id', 'desc')
+                }]);
+
+            $aggStudentIds = (clone $query)->pluck('id');
+            $aggregates = [
+                'total_students' => $aggStudentIds->count(),
+                'total_payable' => (float) \App\Models\StudentFee::whereIn('student_id', $aggStudentIds)
+                    ->where('status', '!=', 'carried_forward')
+                    ->where(fn($sub) => $sub->whereNotNull('voucher_number')->orWhere('paid_amount', '>', 0))
+                    ->sum('amount'),
+                'total_paid' => (float) \App\Models\StudentFee::whereIn('student_id', $aggStudentIds)
+                    ->where('status', '!=', 'carried_forward')
+                    ->sum('paid_amount'),
+                'total_balance' => (float) \App\Models\StudentFee::whereIn('student_id', $aggStudentIds)
+                    ->where('status', '!=', 'carried_forward')
+                    ->where(fn($sub) => $sub->whereNotNull('voucher_number')->orWhere('paid_amount', '>', 0))
+                    ->sum('balance_amount'),
+            ];
+
+            $students = $query->orderBy('id', 'desc')
                 ->paginate(request('per_page', 10));
 
             $students->getCollection()->transform(function ($student) {
@@ -155,7 +172,10 @@ class StudentFeeController extends BaseController implements HasMiddleware
                 ];
             });
 
-            return $this->sendResponse($students, 'Student fee summaries retrieved successfully.');
+            return $this->sendResponse([
+                'paginator' => $students,
+                'aggregates' => $aggregates,
+            ], 'Student fee summaries retrieved successfully.');
         } catch (\Exception $e) {
             return $this->sendError('Failed to retrieve fee summaries.', ['error' => $e->getMessage()], 500);
         }
