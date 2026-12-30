@@ -191,6 +191,20 @@ class FinanceDashboardController extends BaseController implements HasMiddleware
                 ? round(($totalReceived / $totalReceivable) * 100, 1)
                 : 0;
 
+            $priorPendingBalance = 0.0;
+            if ($dateStart) {
+                $priorPendingBalance = (float) GeneratedVoucher::withoutGlobalScopes()
+                    ->whereNull('deleted_at')
+                    ->when($campusId, fn($q) => $q->where('campus_id', $campusId))
+                    ->where('status', '!=', 'carried_forward')
+                    ->where('status', '!=', 'paid')
+                    ->where('due_date', '<', $dateStart)
+                    ->when(!$includeStruckOff, function ($q) {
+                        $q->whereDoesntHave('student', fn($sq) => $sq->withoutGlobalScopes()->whereIn('status', ['Struck Off', 'struck_off']));
+                    })
+                    ->sum('balance_amount');
+            }
+
             // 3. Bank Account & Suspense Statistics
             $bankAccounts = CampusBankAccount::withoutGlobalScopes()
                 ->whereNull('deleted_at')
@@ -311,6 +325,7 @@ class FinanceDashboardController extends BaseController implements HasMiddleware
                     'total_received' => round($totalReceived, 2),
                     'outstanding_balance' => round($outstandingBalance, 2),
                     'previous_receivables' => round($previousReceivables, 2),
+                    'prior_pending_balance' => round($priorPendingBalance, 2),
                     'fee_recovery_rate' => $feeRecoveryRate,
                     'by_campus' => $campusFeeBreakdown,
                     'monthly_trend' => $monthlyFeeTrend,

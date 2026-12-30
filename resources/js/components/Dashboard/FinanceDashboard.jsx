@@ -261,8 +261,8 @@ export default function FinanceDashboard() {
                 />
                 <KpiCard
                     label="Previous Receivables"
-                    value={fmtRs(fee_stats.previous_receivables)}
-                    sub="Rolled-over arrears"
+                    value={fmtRs(filterType !== 'all' ? (fee_stats.prior_pending_balance || fee_stats.previous_receivables) : fee_stats.previous_receivables)}
+                    sub={filterType !== 'all' ? `Unpaid from prior months (Arrears: ${fmtRs(fee_stats.previous_receivables)})` : 'Rolled-over arrears'}
                     gradient="bg-gradient-to-br from-amber-500 to-orange-600"
                     icon="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
                 />

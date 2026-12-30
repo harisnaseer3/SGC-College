@@ -28,6 +28,7 @@ Route::post('/reset-password', [PasswordController::class, 'reset']);
 Route::middleware('external_api_auth')->prefix('v1/erp')->group(function () {
     Route::get('/stats', [\App\Http\Controllers\Api\ExternalApiController::class, 'stats']);
     Route::get('/amounts', [\App\Http\Controllers\Api\ExternalApiController::class, 'amounts']);
+    Route::get('/campus-fee-recovery', [\App\Http\Controllers\Api\ExternalApiController::class, 'campusFeeRecovery']);
 });
 
 Route::middleware('auth:api')->group(function () {

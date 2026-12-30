@@ -314,4 +314,153 @@ class ExternalApiController extends BaseController
             return $this->sendError('Failed to fetch external amounts.', ['error' => $e->getMessage()], 500);
         }
     }
+
+    /**
+     * Campus-Wise Fee Recovery Breakdown with per-student/voucher payment evidence for ERP (Tovus).
+     */
+    public function campusFeeRecovery(Request $request)
+    {
+        try {
+            $campusId = $request->filled('campus_id') ? (int) $request->input('campus_id') : null;
+            $includeStruckOff = filter_var($request->input('include_struck_off', true), FILTER_VALIDATE_BOOLEAN);
+
+            $filterType = $request->input('filter_type', 'all');
+            $dateStart = null;
+            $dateEnd = null;
+            if ($filterType === 'monthly' && $request->filled('month')) {
+                $parsed = \Carbon\Carbon::createFromFormat('Y-m', $request->input('month'));
+                $dateStart = $parsed->copy()->startOfMonth();
+                $dateEnd = $parsed->copy()->endOfMonth();
+            } elseif ($filterType === 'date_range') {
+                if ($request->filled('start_date')) {
+                    $dateStart = \Carbon\Carbon::parse($request->input('start_date'))->startOfDay();
+                }
+                if ($request->filled('end_date')) {
+                    $dateEnd = \Carbon\Carbon::parse($request->input('end_date'))->endOfDay();
+                }
+            }
+
+            $campuses = Campus::withoutGlobalScopes()->whereNull('deleted_at')->select('id', 'name', 'code')->get()->keyBy('id');
+
+            $vouchers = GeneratedVoucher::withoutGlobalScopes()
+                ->whereNull('deleted_at')
+                ->when($campusId, fn($q) => $q->where('campus_id', $campusId))
+                ->when($dateStart, fn($q) => $q->where('due_date', '>=', $dateStart))
+                ->when($dateEnd, fn($q) => $q->where('due_date', '<=', $dateEnd))
+                ->when(!$includeStruckOff, function ($q) {
+                    $q->where(function ($sub) {
+                        $sub->where('status', 'paid')
+                            ->orWhereDoesntHave('student', fn($sq) => $sq->withoutGlobalScopes()->whereIn('status', ['Struck Off', 'struck_off']));
+                    });
+                })
+                ->where('status', '!=', 'carried_forward')
+                ->with(['student' => fn($q) => $q->withoutGlobalScopes()->select('id', 'first_name', 'last_name', 'admission_number', 'roll_number', 'status')])
+                ->orderBy('due_date', 'desc')
+                ->get(['id', 'campus_id', 'student_id', 'voucher_number', 'amount', 'fine_amount', 'discount_amount', 'arrears_amount', 'balance_amount', 'status', 'due_date']);
+
+            $voucherNumbers = $vouchers->pluck('voucher_number')->filter()->unique()->values();
+            $paymentsByVoucher = \App\Models\FeePayment::withoutGlobalScopes()
+                ->whereNull('deleted_at')
+                ->whereIn('voucher_number', $voucherNumbers)
+                ->get(['id', 'student_id', 'voucher_number', 'receipt_number', 'amount', 'payment_method', 'transaction_id', 'payment_date'])
+                ->groupBy('voucher_number');
+
+            $campusMap = [];
+            $totalVouchersAmount = 0.0;
+            $totalArrears = 0.0;
+            $totalReceivable = 0.0;
+            $totalReceived = 0.0;
+            $totalBalance = 0.0;
+
+            foreach ($vouchers as $v) {
+                $voucherAmt = (float) $v->amount + (float) $v->fine_amount - (float) $v->discount_amount;
+                $arrears = (float) $v->arrears_amount;
+                $receivable = $voucherAmt + $arrears;
+                $balance = (float) $v->balance_amount;
+                $received = max(0.0, $receivable - $balance);
+
+                $totalVouchersAmount += $voucherAmt;
+                $totalArrears += $arrears;
+                $totalReceivable += $receivable;
+                $totalReceived += $received;
+                $totalBalance += $balance;
+
+                $cId = $v->campus_id ?? 0;
+                if (!isset($campusMap[$cId])) {
+                    $campusMap[$cId] = [
+                        'campus_id' => $cId,
+                        'campus_name' => $campuses->get($cId)?->name ?? 'Unknown Campus',
+                        'vouchers_count' => 0,
+                        'voucher_amount' => 0.0,
+                        'arrears' => 0.0,
+                        'receivable' => 0.0,
+                        'received' => 0.0,
+                        'balance' => 0.0,
+                        'vouchers' => [],
+                    ];
+                }
+
+                $campusMap[$cId]['vouchers_count']++;
+                $campusMap[$cId]['voucher_amount'] += $voucherAmt;
+                $campusMap[$cId]['arrears'] += $arrears;
+                $campusMap[$cId]['receivable'] += $receivable;
+                $campusMap[$cId]['received'] += $received;
+                $campusMap[$cId]['balance'] += $balance;
+
+                $studentName = $v->student ? trim($v->student->first_name . ' ' . $v->student->last_name) : 'Unknown Student';
+                $vPayments = ($paymentsByVoucher->get($v->voucher_number) ?? collect())->map(fn($p) => [
+                    'receipt_number' => $p->receipt_number,
+                    'amount' => round((float) $p->amount, 2),
+                    'payment_method' => $p->payment_method,
+                    'transaction_id' => $p->transaction_id,
+                    'payment_date' => $p->payment_date ? \Carbon\Carbon::parse($p->payment_date)->format('Y-m-d') : null,
+                ])->values();
+
+                $campusMap[$cId]['vouchers'][] = [
+                    'voucher_number' => $v->voucher_number,
+                    'student_id' => $v->student_id,
+                    'student_name' => $studentName,
+                    'admission_number' => $v->student?->admission_number,
+                    'roll_number' => $v->student?->roll_number,
+                    'due_date' => $v->due_date ? \Carbon\Carbon::parse($v->due_date)->format('Y-m-d') : null,
+                    'status' => $v->status,
+                    'voucher_amount' => round($voucherAmt, 2),
+                    'arrears_amount' => round($arrears, 2),
+                    'receivable_amount' => round($receivable, 2),
+                    'paid_amount' => round($received, 2),
+                    'balance_amount' => round($balance, 2),
+                    'payments' => $vPayments,
+                ];
+            }
+
+            $campusList = collect(array_values($campusMap))->map(function ($row) {
+                $row['voucher_amount'] = round($row['voucher_amount'], 2);
+                $row['arrears'] = round($row['arrears'], 2);
+                $row['receivable'] = round($row['receivable'], 2);
+                $row['received'] = round($row['received'], 2);
+                $row['balance'] = round($row['balance'], 2);
+                $row['recovery_rate'] = $row['receivable'] > 0
+                    ? round(($row['received'] / $row['receivable']) * 100, 1)
+                    : 0;
+                return $row;
+            })->sortByDesc('receivable')->values();
+
+            return $this->sendResponse([
+                'currency' => 'PKR',
+                'timestamp' => now()->toIso8601String(),
+                'summary' => [
+                    'total_vouchers' => $vouchers->count(),
+                    'total_vouchers_amount' => round($totalVouchersAmount, 2),
+                    'total_arrears' => round($totalArrears, 2),
+                    'total_receivable' => round($totalReceivable, 2),
+                    'total_received' => round($totalReceived, 2),
+                    'total_balance' => round($totalBalance, 2),
+                    'recovery_rate' => $totalReceivable > 0 ? round(($totalReceived / $totalReceivable) * 100, 1) : 0,
+                ],
+                'campuses' => $campusList,
+            ], 'Campus-wise fee recovery breakdown retrieved successfully.');
+        } catch (\Exception $e) {
+            return $this->sendError('Failed to fetch campus fee recovery breakdown.', ['error' => $e->getMessage()], 500);
+        }
+    }
 }
