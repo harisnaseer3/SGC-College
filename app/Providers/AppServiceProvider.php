@@ -59,7 +59,7 @@ class AppServiceProvider extends ServiceProvider
                     ->where('name', 'not like', '%Degree%')
                     ->update(['requires_batch' => false]);
 
-                // Ensure annual programs (like F.S.C, Matric, FA, ICS) have structure_type = 'annual'
+                // Only default NULL structure_type for annual programs; never overwrite an explicit user choice
                 DB::table('programs')
                     ->where(function ($q) {
                         $q->where('name', 'like', '%F.S.C%')
@@ -70,10 +70,7 @@ class AppServiceProvider extends ServiceProvider
                           ->orWhere('name', 'like', '%I.Com%')
                           ->orWhere('name', 'like', '%Annual%');
                     })
-                    ->where(function ($q) {
-                        $q->whereNull('structure_type')
-                          ->orWhere('structure_type', '!=', 'annual');
-                    })
+                    ->whereNull('structure_type')
                     ->update(['structure_type' => 'annual']);
 
                 // Ensure short courses have structure_type = 'monthly' or 'weekly'
