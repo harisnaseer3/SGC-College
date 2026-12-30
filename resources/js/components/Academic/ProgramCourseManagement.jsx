@@ -138,22 +138,22 @@ const ProgramManagement = () => {
             suggestedUnit = 'months';
             suggestedVal = formData.duration_unit === 'months' ? formData.duration_value : 3;
             suggestedTerms = suggestedVal;
-            suggestedRequiresBatch = false;
+            if (!editing) suggestedRequiresBatch = false;
         } else if (newType === 'weekly') {
             suggestedUnit = 'weeks';
             suggestedVal = formData.duration_unit === 'weeks' ? formData.duration_value : 6;
             suggestedTerms = suggestedVal;
-            suggestedRequiresBatch = false;
+            if (!editing) suggestedRequiresBatch = false;
         } else if (newType === 'annual') {
             suggestedUnit = 'years';
             suggestedVal = formData.duration_unit === 'years' ? formData.duration_value : 2;
             suggestedTerms = suggestedVal;
-            suggestedRequiresBatch = true;
+            if (!editing) suggestedRequiresBatch = true;
         } else { // semester
             suggestedUnit = 'years';
             suggestedVal = formData.duration_unit === 'years' ? formData.duration_value : 4;
             suggestedTerms = suggestedVal * 2;
-            suggestedRequiresBatch = true;
+            if (!editing) suggestedRequiresBatch = true;
         }
 
         setFormData({
