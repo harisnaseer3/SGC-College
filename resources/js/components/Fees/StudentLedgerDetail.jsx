@@ -655,12 +655,25 @@ const StudentLedgerDetail = () => {
                             }
                             acc[key].fees.push(fee);
                             return acc;
-                        }, {})).sort((a, b) => a.semNum - b.semNum).map((group) => (
+                        }, {})).sort((a, b) => a.semNum - b.semNum).map((group) => {
+                            const voucherNums = [...new Set(group.fees.map(f => f.voucher_number).filter(Boolean))];
+                            const matchedPayment = (ledger.payments || []).find(p => voucherNums.includes(p.voucher_number));
+                            const paidDateRaw = matchedPayment?.payment_date || group.fees[0]?.updated_at;
+                            const paidDateStr = paidDateRaw
+                                ? new Date(paidDateRaw).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
+                                : null;
+
+                            return (
                             <Card key={group.key} className="overflow-hidden border-emerald-100 shadow-sm opacity-80">
                                 <div className="bg-emerald-50 px-6 py-3 border-b border-emerald-100 flex justify-between items-center">
                                     <div className="flex items-center gap-2">
                                         <span className="w-2 h-2 rounded-full bg-emerald-500 inline-block"></span>
                                         <h3 className="text-sm font-bold text-emerald-800 uppercase tracking-wider">{group.label}</h3>
+                                        {paidDateStr && (
+                                            <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-100/70 px-2 py-0.5 rounded-md">
+                                                Paid on: {paidDateStr}
+                                            </span>
+                                        )}
                                     </div>
                                     <span className="text-[10px] font-bold text-emerald-600 uppercase tracking-widest bg-emerald-100 px-2 py-1 rounded-full">Paid</span>
                                 </div>
@@ -692,7 +705,8 @@ const StudentLedgerDetail = () => {
                                     </tbody>
                                 </table>
                             </Card>
-                        ))}
+                            );
+                        })}
                     </div>
                 )}
 

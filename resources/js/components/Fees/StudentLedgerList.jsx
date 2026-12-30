@@ -369,7 +369,7 @@ const StudentLedgerList = () => {
                         />,
                         width: '40px'
                     },
-                    'Student', 'Admission #', 'Program', 'Payable (Before Discount)', 'Paid', 'Balance', 'Status', { name: 'Actions', align: 'center' }
+                    'Student', 'Admission #', 'Program', 'Payable', 'Paid', 'Balance', 'Status', { name: 'Actions', align: 'center' }
                 ]}
                 data={fees}
                 loading={loading}
