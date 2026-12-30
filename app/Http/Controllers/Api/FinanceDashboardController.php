@@ -225,9 +225,14 @@ class FinanceDashboardController extends BaseController implements HasMiddleware
             $totalBankBalance = 0.0;
             $totalSuspensePending = 0.0;
             $totalSuspenseReconciled = 0.0;
+            $seenCampuses = [];
 
-            $bankAccountStats = $bankAccounts->map(function ($acc) use ($campuses, $paymentsByCampus, $suspenseByBank, &$totalBankBalance, &$totalSuspensePending, &$totalSuspenseReconciled) {
-                $deposited = (float) ($paymentsByCampus->get($acc->campus_id) ?? 0);
+            $bankAccountStats = $bankAccounts->map(function ($acc) use ($campuses, $paymentsByCampus, $suspenseByBank, &$totalBankBalance, &$totalSuspensePending, &$totalSuspenseReconciled, &$seenCampuses) {
+                $deposited = 0.0;
+                if (!isset($seenCampuses[$acc->campus_id])) {
+                    $deposited = (float) ($paymentsByCampus->get($acc->campus_id) ?? 0);
+                    $seenCampuses[$acc->campus_id] = true;
+                }
                 $suspenseRow = $suspenseByBank->get($acc->id);
                 $pendingSuspense = (float) ($suspenseRow->pending_amount ?? 0);
                 $reconciledSuspense = (float) ($suspenseRow->reconciled_amount ?? 0);

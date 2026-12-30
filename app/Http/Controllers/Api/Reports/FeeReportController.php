@@ -314,21 +314,12 @@ class FeeReportController extends BaseController implements HasMiddleware
                     }
                 }
 
-                // Non-arrears fees represent the original fee heads billed to the student
-                $nonArrearsFees = $allFees->filter(fn($f) => strtolower($f->feeHead->name ?? '') !== 'arrears');
-
-                if ($nonArrearsFees->isNotEmpty()) {
-                    $discountFee = (float)$nonArrearsFees->sum('discount_amount');
-                    $grossAmount = (float)$nonArrearsFees->sum('amount');
-                    $fineAmount  = (float)$nonArrearsFees->sum('fine_amount');
-                    $totalFee    = ($grossAmount + $fineAmount) - $discountFee;
-                } else {
-                    $activeFees  = $allFees->where('status', '!=', 'carried_forward');
-                    $discountFee = (float)$activeFees->sum('discount_amount');
-                    $grossAmount = (float)$activeFees->sum('amount');
-                    $fineAmount  = (float)$activeFees->sum('fine_amount');
-                    $totalFee    = ($grossAmount + $fineAmount) - $discountFee;
-                }
+                // Include all non-carried-forward fees (including Arrears)
+                $activeFees  = $allFees->where('status', '!=', 'carried_forward');
+                $discountFee = (float)$activeFees->sum('discount_amount');
+                $grossAmount = (float)$activeFees->sum('amount');
+                $fineAmount  = (float)$activeFees->sum('fine_amount');
+                $totalFee    = ($grossAmount + $fineAmount) - $discountFee;
 
                 $paidFee      = (float)$allFees->sum('paid_amount');
                 $remainingFee = (float)$allFees->where('status', '!=', 'carried_forward')->sum('balance_amount');

@@ -143,10 +143,32 @@ class SuspenseEntryController extends Controller implements HasMiddleware
         try {
             DB::beginTransaction();
 
-            // Record the payment properly via FeeService
+            $entryAmount = (float) $suspenseEntry->amount;
+            $payableBalance = $entryAmount;
+
+            if (!empty($validated['voucher_number'])) {
+                $payableBalance = (float) StudentFee::where('student_id', $studentId)
+                    ->where('voucher_number', $validated['voucher_number'])
+                    ->whereIn('status', ['unpaid', 'partial'])
+                    ->sum('balance_amount');
+            } elseif (!empty($validated['student_fee_id'])) {
+                $payableBalance = (float) StudentFee::where('id', $validated['student_fee_id'])
+                    ->whereIn('status', ['unpaid', 'partial'])
+                    ->sum('balance_amount');
+            }
+
+            if ($payableBalance <= 0) {
+                DB::rollBack();
+                return response()->json(['message' => 'This voucher or fee has no remaining unpaid balance.'], 422);
+            }
+
+            $applyAmount = min($entryAmount, $payableBalance);
+            $surplusAmount = round($entryAmount - $applyAmount, 2);
+
+            // Record the payment properly via FeeService (capped at payable balance)
             $receiptNumber = $this->feeService->recordPayment(
                 $studentId,
-                (float) $suspenseEntry->amount,
+                $applyAmount,
                 [
                     'payment_date' => $suspenseEntry->deposit_date,
                     'payment_method' => 'Bank',
@@ -160,15 +182,32 @@ class SuspenseEntryController extends Controller implements HasMiddleware
             $payment = FeePayment::where('receipt_number', $receiptNumber)->first();
 
             $suspenseEntry->update([
+                'amount' => $applyAmount,
                 'status' => 'RECONCILED',
                 'reconciled_payment_id' => $payment ? $payment->id : null,
             ]);
 
+            if ($surplusAmount > 0) {
+                SuspenseEntry::create([
+                    'campus_id' => $suspenseEntry->campus_id,
+                    'campus_bank_account_id' => $suspenseEntry->campus_bank_account_id,
+                    'amount' => $surplusAmount,
+                    'deposit_date' => $suspenseEntry->deposit_date,
+                    'reference_number' => $suspenseEntry->reference_number,
+                    'status' => 'PENDING',
+                    'notes' => 'Remaining surplus from Suspense Entry #' . $suspenseEntry->id,
+                    'created_by' => auth()->id() ?? $suspenseEntry->created_by,
+                ]);
+            }
+
             DB::commit();
-            return response()->json(['message' => 'Entry reconciled successfully', 'data' => $suspenseEntry]);
+            $msg = $surplusAmount > 0
+                ? "Reconciled Rs. " . number_format($applyAmount) . " to voucher. Remaining Rs. " . number_format($surplusAmount) . " kept in Suspense."
+                : 'Entry reconciled successfully';
+            return response()->json(['message' => $msg, 'data' => $suspenseEntry]);
         } catch (\Exception $e) {
             DB::rollBack();
-            return response()->json(['message' => 'Failed to reconcile entry', 'error' => $e->getMessage()], 500);
+            return response()->json(['message' => 'Failed to reconcile entry: ' . $e->getMessage(), 'error' => $e->getMessage()], 500);
         }
     }
 }
