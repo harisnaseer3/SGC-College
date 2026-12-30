@@ -244,8 +244,25 @@ const FeeVoucher = () => {
 };
 
 const VoucherCopy = ({ copyName, data }) => {
+    const voucherStatus = (data.status || '').toLowerCase();
+    const isPaid = voucherStatus === 'paid' || (Number(data.totals?.balance || 0) <= 0 && Number(data.totals?.paid || 0) > 0);
+    const isPartial = !isPaid && (voucherStatus === 'partial' || Number(data.totals?.paid || 0) > 0);
+
     return (
-        <div className="voucher-copy">
+        <div className="voucher-copy relative">
+            {(isPaid || isPartial) && (
+                <div className="pointer-events-none select-none absolute inset-0 flex items-center justify-center z-20 overflow-hidden">
+                    <div
+                        className={`border-[6px] rounded-2xl px-8 py-3 text-5xl font-black uppercase tracking-widest -rotate-30 opacity-25 text-center whitespace-nowrap ${
+                            isPaid
+                                ? 'border-emerald-600 text-emerald-700'
+                                : 'border-amber-600 text-amber-700'
+                        }`}
+                    >
+                        {isPaid ? 'PAID' : 'PARTIALLY PAID'}
+                    </div>
+                </div>
+            )}
             <div className="v-header-top">
                 <span>Voucher#: {data.academic.voucher_number}</span>
                 <span>{copyName}</span>

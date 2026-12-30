@@ -1144,6 +1144,7 @@ class StudentFeeController extends BaseController implements HasMiddleware
                 $arrearsSum = 0.00;
                 if ($isFirstGroup) {
                     $arrears = StudentFee::where('student_id', $studentId)
+                        ->whereNotNull('voucher_number')
                         ->whereIn('status', ['unpaid', 'partial'])
                         ->where('semester_number', '<', $maxSem)
                         ->get();

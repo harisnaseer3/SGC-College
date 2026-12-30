@@ -416,7 +416,7 @@ const StudentLedgerDetail = () => {
                 <div className="flex items-center justify-between">
                     <h2 className="text-lg font-black text-slate-800 uppercase tracking-widest">Fee Billing Details</h2>
                 </div>
-                {Object.values(ledger.fees.reduce((acc, fee) => {
+                {Object.values([...(ledger.fees || []), ...(ledger.paid_fees || [])].reduce((acc, fee) => {
                     const structureType = ledger.student?.program?.structure_type || 'semester';
                     const semNum = getSemesterNumber(ledger.student?.admission_date, fee.due_date, fee.semester_number, structureType);
                     const key = `Period-${semNum}`;
@@ -434,18 +434,20 @@ const StudentLedgerDetail = () => {
                     <Card key={group.key} className={`overflow-hidden border-slate-200 shadow-sm transition-all duration-300 ${selectedPeriods.includes(group.key) ? 'ring-2 ring-indigo-500 bg-indigo-50/10' : ''}`}>
                         <div className="bg-slate-50 px-6 py-3 border-b border-slate-200 flex justify-between items-center">
                             <div className="flex items-center gap-3">
-                                <input 
-                                    type="checkbox"
-                                    className="w-4 h-4 text-indigo-600 rounded border-slate-300 focus:ring-indigo-500"
-                                    checked={selectedPeriods.includes(group.key)}
-                                    onChange={() => {
-                                        if (selectedPeriods.includes(group.key)) {
-                                            setSelectedPeriods(selectedPeriods.filter(p => p !== group.key));
-                                        } else {
-                                            setSelectedPeriods([...selectedPeriods, group.key]);
-                                        }
-                                    }}
-                                />
+                                {!group.fees.some(f => f.voucher_number) && group.fees.some(f => f.status !== 'paid') && (
+                                    <input 
+                                        type="checkbox"
+                                        className="w-4 h-4 text-indigo-600 rounded border-slate-300 focus:ring-indigo-500"
+                                        checked={selectedPeriods.includes(group.key)}
+                                        onChange={() => {
+                                            if (selectedPeriods.includes(group.key)) {
+                                                setSelectedPeriods(selectedPeriods.filter(p => p !== group.key));
+                                            } else {
+                                                setSelectedPeriods([...selectedPeriods, group.key]);
+                                            }
+                                        }}
+                                    />
+                                )}
                                 <h3 className="text-sm font-bold text-slate-700 uppercase tracking-wider">{group.label}</h3>
                             </div>
                             {group.fees.some(f => f.voucher_number) ? (() => {

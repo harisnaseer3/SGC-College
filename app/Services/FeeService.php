@@ -497,18 +497,29 @@ class FeeService
             $arrearsAmount = (float) $voucherRecord->arrears_amount;
             $previousFine = $allPendingFees->filter(fn($f) => $f->semester_number < $semNumber)->sum('fine_amount');
 
-            $payableWithinDueDate = (float) $voucherRecord->balance_amount;
+            $isPaidVoucher = $voucherRecord->status === 'paid';
+            $payableWithinDueDate = $isPaidVoucher
+                ? (float) $voucherRecord->amount + (float) $voucherRecord->fine_amount - (float) $voucherRecord->discount_amount + $arrearsAmount
+                : (float) $voucherRecord->balance_amount;
 
-            $feeItems = $currentFees->values()->map(function ($fee, $index) {
+            $feeItems = $currentFees->values()->map(function ($fee, $index) use ($isPaidVoucher) {
+                $displayAmt = $isPaidVoucher
+                    ? ((float) $fee->amount + (float) $fee->fine_amount - (float) $fee->discount_amount)
+                    : (float) $fee->balance_amount;
                 return [
                     'sr_no' => $index + 1,
                     'head' => $fee->feeHead->name ?? 'Unknown',
-                    'amount' => number_format($fee->balance_amount, 0),
+                    'amount' => number_format($displayAmt, 0),
                 ];
             })->all();
 
             return [[
                 'voucher_number' => $voucherNumber,
+                'status' => $voucherRecord->status,
+                'totals' => [
+                    'paid' => (float) $voucherRecord->paid_amount,
+                    'balance' => (float) $voucherRecord->balance_amount,
+                ],
                 'copy_names' => ["Finance's Copy", "Student's Copy", "Bank's Copy"],
                 'institution' => [
                     'name' => $student->campus->name ?? 'Campus Name',
@@ -848,10 +859,13 @@ class FeeService
                 ->get();
         } else {
             $pendingFees = StudentFee::where('student_id', $studentId)
+                ->whereNotNull('voucher_number')
                 ->whereIn('status', ['unpaid', 'partial'])
                 ->orderBy('due_date', 'asc')
                 ->get();
         }
+
+        $unvoucheredPaidFees = [];
 
         foreach ($pendingFees as $fee) {
             if ($remainingAmount <= 0) break;
@@ -862,7 +876,44 @@ class FeeService
             $fee->paid_amount += $paymentForThisFee;
             $fee->save(); // Model boot method handles status and balance recalculation
 
+            if (empty($fee->voucher_number) && $paymentForThisFee > 0) {
+                $sem = $fee->semester_number ?: 1;
+                $unvoucheredPaidFees[$sem][] = $fee;
+            }
+
             $remainingAmount -= $paymentForThisFee;
+        }
+
+        // Auto-create GeneratedVoucher records for any unvouchered fees that just received payment
+        foreach ($unvoucheredPaidFees as $sem => $feesInSem) {
+            $firstFee = $feesInSem[0];
+            $vNum = $this->generateNextVoucherNumber();
+            $totalAmt = collect($feesInSem)->sum('amount');
+            $totalFine = collect($feesInSem)->sum('fine_amount');
+            $totalDisc = collect($feesInSem)->sum('discount_amount');
+            $totalPaid = collect($feesInSem)->sum('paid_amount');
+            $totalBal = collect($feesInSem)->sum('balance_amount');
+
+            \App\Models\GeneratedVoucher::create([
+                'organization_id' => $firstFee->organization_id,
+                'campus_id' => $firstFee->campus_id,
+                'student_id' => $studentId,
+                'voucher_number' => $vNum,
+                'due_date' => $firstFee->due_date ?? now(),
+                'semester_number' => $sem,
+                'amount' => $totalAmt,
+                'arrears_amount' => 0.00,
+                'fine_amount' => $totalFine,
+                'discount_amount' => $totalDisc,
+                'paid_amount' => $totalPaid,
+                'balance_amount' => $totalBal,
+                'status' => $totalBal <= 0 ? 'paid' : ($totalPaid > 0 ? 'partial' : 'unpaid'),
+                'created_at' => now(),
+            ]);
+
+            foreach ($feesInSem as $f) {
+                $f->update(['voucher_number' => $vNum]);
+            }
         }
 
         return $remainingAmount;
